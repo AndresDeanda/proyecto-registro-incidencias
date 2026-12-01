@@ -1,11 +1,17 @@
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 void main() {
   runApp(const InciTechApp());
 }
 
+// Cambiar esta dirección cuando probemos desde el celular físico.
+const String baseUrl = 'http://192.168.1.68:3000';
+
 class Incidencia {
+  final int id;
   final String titulo;
   final String descripcion;
   final String categoria;
@@ -13,12 +19,79 @@ class Incidencia {
   bool resuelta;
 
   Incidencia({
+    required this.id,
     required this.titulo,
     required this.descripcion,
     required this.categoria,
     required this.fecha,
     this.resuelta = false,
   });
+
+  factory Incidencia.fromJson(Map<String, dynamic> json) {
+    return Incidencia(
+      id: json['id'],
+      titulo: json['titulo'],
+      descripcion: json['descripcion'],
+      categoria: json['categoria'],
+      fecha: DateTime.parse(json['fecha']),
+      resuelta: json['resuelta'] == 1 || json['resuelta'] == true,
+    );
+  }
+}
+
+// Comunicación con el servidor
+class ApiService {
+  static Future<List<Incidencia>> obtenerIncidencias() async {
+    final respuesta = await http.get(Uri.parse('$baseUrl/incidencias'));
+
+    if (respuesta.statusCode == 200) {
+      final List datos = jsonDecode(respuesta.body);
+
+      return datos.map((item) {
+        return Incidencia.fromJson(item);
+      }).toList();
+    }
+
+    throw Exception('No se pudieron consultar las incidencias');
+  }
+
+  static Future<Incidencia> registrarIncidencia({
+    required String titulo,
+    required String descripcion,
+    required String categoria,
+    required DateTime fecha,
+  }) async {
+    final respuesta = await http.post(
+      Uri.parse('$baseUrl/incidencias'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'titulo': titulo,
+        'descripcion': descripcion,
+        'categoria': categoria,
+        'fecha': fecha.toIso8601String(),
+      }),
+    );
+
+    if (respuesta.statusCode == 201) {
+      return Incidencia.fromJson(jsonDecode(respuesta.body));
+    }
+
+    throw Exception('No se pudo registrar la incidencia');
+  }
+
+  static Future<Incidencia> cambiarEstado(int id, bool resuelta) async {
+    final respuesta = await http.patch(
+      Uri.parse('$baseUrl/incidencias/$id/estado'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'resuelta': resuelta}),
+    );
+
+    if (respuesta.statusCode == 200) {
+      return Incidencia.fromJson(jsonDecode(respuesta.body));
+    }
+
+    throw Exception('No se pudo actualizar el estado');
+  }
 }
 
 class InciTechApp extends StatelessWidget {
@@ -31,9 +104,7 @@ class InciTechApp extends StatelessWidget {
       title: 'InciTech',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF1769AA),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1769AA)),
         scaffoldBackgroundColor: const Color(0xFFF4F7FB),
       ),
       home: const InicioScreen(),
@@ -49,17 +120,46 @@ class InicioScreen extends StatefulWidget {
 }
 
 class _InicioScreenState extends State<InicioScreen> {
-  final List<Incidencia> incidencias = [];
+  List<Incidencia> incidencias = [];
+  bool cargando = true;
+  String? error;
 
-  void agregarIncidencia(Incidencia incidencia) {
-    setState(() {
-      incidencias.add(incidencia);
-    });
+  @override
+  void initState() {
+    super.initState();
+    cargarIncidencias();
   }
 
-  void cambiarEstado(Incidencia incidencia, bool resuelta) {
+  Future<void> cargarIncidencias() async {
     setState(() {
-      incidencia.resuelta = resuelta;
+      cargando = true;
+      error = null;
+    });
+
+    try {
+      final datos = await ApiService.obtenerIncidencias();
+
+      if (!mounted) return;
+
+      setState(() {
+        incidencias = datos;
+        cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        cargando = false;
+        error = 'No se pudo conectar con el servidor.';
+      });
+    }
+  }
+
+  Future<void> cambiarEstado(Incidencia incidencia, bool resuelta) async {
+    final actualizada = await ApiService.cambiarEstado(incidencia.id, resuelta);
+
+    setState(() {
+      incidencia.resuelta = actualizada.resuelta;
     });
   }
 
@@ -73,6 +173,13 @@ class _InicioScreenState extends State<InicioScreen> {
         ),
         backgroundColor: const Color(0xFF1769AA),
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            onPressed: cargarIncidencias,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar',
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
@@ -81,10 +188,7 @@ class _InicioScreenState extends State<InicioScreen> {
           children: [
             const Text(
               'Incidencias tecnológicas',
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -97,17 +201,36 @@ class _InicioScreenState extends State<InicioScreen> {
               children: [
                 const Text(
                   'Incidencias registradas',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
                 Text('${incidencias.length} total'),
               ],
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: incidencias.isEmpty
+              child: cargando
+                  ? const Center(child: CircularProgressIndicator())
+                  : error != null
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.cloud_off,
+                            size: 55,
+                            color: Colors.blueGrey,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(error!),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed: cargarIncidencias,
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
+                    )
+                  : incidencias.isEmpty
                   ? const Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -187,7 +310,8 @@ class _InicioScreenState extends State<InicioScreen> {
                                   ),
                                 ),
                               );
-                              setState(() {});
+
+                              if (mounted) setState(() {});
                             },
                           ),
                         );
@@ -208,8 +332,10 @@ class _InicioScreenState extends State<InicioScreen> {
             ),
           );
 
-          if (nuevaIncidencia != null) {
-            agregarIncidencia(nuevaIncidencia);
+          if (nuevaIncidencia != null && mounted) {
+            setState(() {
+              incidencias.insert(0, nuevaIncidencia);
+            });
           }
         },
         icon: const Icon(Icons.add),
@@ -223,8 +349,7 @@ class NuevaIncidenciaScreen extends StatefulWidget {
   const NuevaIncidenciaScreen({super.key});
 
   @override
-  State<NuevaIncidenciaScreen> createState() =>
-      _NuevaIncidenciaScreenState();
+  State<NuevaIncidenciaScreen> createState() => _NuevaIncidenciaScreenState();
 }
 
 class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
@@ -233,6 +358,7 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
   final _descripcionController = TextEditingController();
 
   String categoria = 'Computadoras';
+  bool guardando = false;
 
   @override
   void dispose() {
@@ -241,16 +367,36 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
     super.dispose();
   }
 
-  void guardarIncidencia() {
-    if (_formKey.currentState!.validate()) {
-      final incidencia = Incidencia(
+  Future<void> guardarIncidencia() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      guardando = true;
+    });
+
+    try {
+      final incidencia = await ApiService.registrarIncidencia(
         titulo: _tituloController.text.trim(),
         descripcion: _descripcionController.text.trim(),
         categoria: categoria,
         fecha: DateTime.now(),
       );
 
+      if (!mounted) return;
+
       Navigator.pop(context, incidencia);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo guardar. Verifica el servidor.'),
+        ),
+      );
+
+      setState(() {
+        guardando = false;
+      });
     }
   }
 
@@ -271,10 +417,7 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
             children: [
               const Text(
                 'Registrar un problema',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
               TextFormField(
@@ -334,10 +477,7 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
                     value: 'Proyectores',
                     child: Text('Proyectores'),
                   ),
-                  DropdownMenuItem(
-                    value: 'Otros',
-                    child: Text('Otros'),
-                  ),
+                  DropdownMenuItem(value: 'Otros', child: Text('Otros')),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -352,9 +492,11 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton.icon(
-                  onPressed: guardarIncidencia,
+                  onPressed: guardando ? null : guardarIncidencia,
                   icon: const Icon(Icons.save),
-                  label: const Text('Guardar incidencia'),
+                  label: Text(
+                    guardando ? 'Guardando...' : 'Guardar incidencia',
+                  ),
                 ),
               ),
             ],
@@ -367,7 +509,7 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
 
 class DetalleScreen extends StatefulWidget {
   final Incidencia incidencia;
-  final Function(Incidencia, bool) onCambiarEstado;
+  final Future<void> Function(Incidencia, bool) onCambiarEstado;
 
   const DetalleScreen({
     super.key,
@@ -380,6 +522,8 @@ class DetalleScreen extends StatefulWidget {
 }
 
 class _DetalleScreenState extends State<DetalleScreen> {
+  bool actualizando = false;
+
   @override
   Widget build(BuildContext context) {
     final incidencia = widget.incidencia;
@@ -402,10 +546,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
           children: [
             Text(
               incidencia.titulo,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 22),
             Text(
@@ -420,38 +561,51 @@ class _DetalleScreenState extends State<DetalleScreen> {
             const SizedBox(height: 25),
             const Text(
               'Descripción',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Text(
-              incidencia.descripcion,
-              style: const TextStyle(fontSize: 16),
-            ),
+            Text(incidencia.descripcion, style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 25),
             const Text(
               'Estado de la incidencia',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(
-                incidencia.resuelta ? 'Resuelta' : 'Pendiente',
-              ),
+              title: Text(incidencia.resuelta ? 'Resuelta' : 'Pendiente'),
               value: incidencia.resuelta,
-              onChanged: (value) {
-                widget.onCambiarEstado(incidencia, value);
-                setState(() {
-                  incidencia.resuelta = value;
-                });
-              },
+              onChanged: actualizando
+                  ? null
+                  : (value) async {
+                      setState(() {
+                        actualizando = true;
+                      });
+
+                      try {
+                        await widget.onCambiarEstado(incidencia, value);
+
+                        if (mounted) {
+                          setState(() {});
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('No se pudo actualizar el estado.'),
+                            ),
+                          );
+                        }
+                      }
+
+                      if (mounted) {
+                        setState(() {
+                          actualizando = false;
+                        });
+                      }
+                    },
             ),
+            if (actualizando) const Center(child: CircularProgressIndicator()),
           ],
         ),
       ),
