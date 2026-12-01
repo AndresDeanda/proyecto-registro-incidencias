@@ -1,121 +1,459 @@
+
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const InciTechApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class Incidencia {
+  final String titulo;
+  final String descripcion;
+  final String categoria;
+  final DateTime fecha;
+  bool resuelta;
 
-  // This widget is the root of your application.
+  Incidencia({
+    required this.titulo,
+    required this.descripcion,
+    required this.categoria,
+    required this.fecha,
+    this.resuelta = false,
+  });
+}
+
+class InciTechApp extends StatelessWidget {
+  const InciTechApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
+      title: 'InciTech',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1769AA),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF4F7FB),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const InicioScreen(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class InicioScreen extends StatefulWidget {
+  const InicioScreen({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<InicioScreen> createState() => _InicioScreenState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _InicioScreenState extends State<InicioScreen> {
+  final List<Incidencia> incidencias = [];
 
-  void _incrementCounter() {
+  void agregarIncidencia(Incidencia incidencia) {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      incidencias.add(incidencia);
+    });
+  }
+
+  void cambiarEstado(Incidencia incidencia, bool resuelta) {
+    setState(() {
+      incidencia.resuelta = resuelta;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text(
+          'InciTech',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: const Color(0xFF1769AA),
+        foregroundColor: Colors.white,
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: Padding(
+        padding: const EdgeInsets.all(20),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            const Text(
+              'Incidencias tecnológicas',
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Registra y consulta los problemas de tu universidad.',
+              style: TextStyle(color: Colors.black54),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Incidencias registradas',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text('${incidencias.length} total'),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: incidencias.isEmpty
+                  ? const Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.assignment_outlined,
+                            size: 65,
+                            color: Colors.blueGrey,
+                          ),
+                          SizedBox(height: 12),
+                          Text(
+                            'No hay incidencias registradas',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.black54,
+                            ),
+                          ),
+                          Text('Presiona el botón para agregar una.'),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: incidencias.length,
+                      itemBuilder: (context, index) {
+                        final incidencia = incidencias[index];
+
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.all(12),
+                            leading: CircleAvatar(
+                              backgroundColor: incidencia.resuelta
+                                  ? Colors.green.shade100
+                                  : Colors.orange.shade100,
+                              child: Icon(
+                                Icons.computer,
+                                color: incidencia.resuelta
+                                    ? Colors.green
+                                    : Colors.orange,
+                              ),
+                            ),
+                            title: Text(
+                              incidencia.titulo,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(incidencia.categoria),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    incidencia.resuelta
+                                        ? 'Resuelta'
+                                        : 'Pendiente',
+                                    style: TextStyle(
+                                      color: incidencia.resuelta
+                                          ? Colors.green
+                                          : Colors.orange,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => DetalleScreen(
+                                    incidencia: incidencia,
+                                    onCambiarEstado: cambiarEstado,
+                                  ),
+                                ),
+                              );
+                              setState(() {});
+                            },
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF1769AA),
+        foregroundColor: Colors.white,
+        onPressed: () async {
+          final nuevaIncidencia = await Navigator.push<Incidencia>(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const NuevaIncidenciaScreen(),
+            ),
+          );
+
+          if (nuevaIncidencia != null) {
+            agregarIncidencia(nuevaIncidencia);
+          }
+        },
+        icon: const Icon(Icons.add),
+        label: const Text('Nueva incidencia'),
+      ),
+    );
+  }
+}
+
+class NuevaIncidenciaScreen extends StatefulWidget {
+  const NuevaIncidenciaScreen({super.key});
+
+  @override
+  State<NuevaIncidenciaScreen> createState() =>
+      _NuevaIncidenciaScreenState();
+}
+
+class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _tituloController = TextEditingController();
+  final _descripcionController = TextEditingController();
+
+  String categoria = 'Computadoras';
+
+  @override
+  void dispose() {
+    _tituloController.dispose();
+    _descripcionController.dispose();
+    super.dispose();
+  }
+
+  void guardarIncidencia() {
+    if (_formKey.currentState!.validate()) {
+      final incidencia = Incidencia(
+        titulo: _tituloController.text.trim(),
+        descripcion: _descripcionController.text.trim(),
+        categoria: categoria,
+        fecha: DateTime.now(),
+      );
+
+      Navigator.pop(context, incidencia);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Nueva incidencia'),
+        backgroundColor: const Color(0xFF1769AA),
+        foregroundColor: Colors.white,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Registrar un problema',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              TextFormField(
+                controller: _tituloController,
+                decoration: const InputDecoration(
+                  labelText: 'Título',
+                  hintText: 'Ej. Computadora no enciende',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.title),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Ingresa el título';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 18),
+              TextFormField(
+                controller: _descripcionController,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción',
+                  hintText: 'Describe el problema...',
+                  border: OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Ingresa una descripción';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 18),
+              DropdownButtonFormField<String>(
+                value: categoria,
+                decoration: const InputDecoration(
+                  labelText: 'Categoría',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.category),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'Computadoras',
+                    child: Text('Computadoras'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Red e internet',
+                    child: Text('Red e internet'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Impresoras',
+                    child: Text('Impresoras'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Proyectores',
+                    child: Text('Proyectores'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Otros',
+                    child: Text('Otros'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      categoria = value;
+                    });
+                  }
+                },
+              ),
+              const SizedBox(height: 25),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: guardarIncidencia,
+                  icon: const Icon(Icons.save),
+                  label: const Text('Guardar incidencia'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DetalleScreen extends StatefulWidget {
+  final Incidencia incidencia;
+  final Function(Incidencia, bool) onCambiarEstado;
+
+  const DetalleScreen({
+    super.key,
+    required this.incidencia,
+    required this.onCambiarEstado,
+  });
+
+  @override
+  State<DetalleScreen> createState() => _DetalleScreenState();
+}
+
+class _DetalleScreenState extends State<DetalleScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final incidencia = widget.incidencia;
+
+    final fecha =
+        '${incidencia.fecha.day.toString().padLeft(2, '0')}/'
+        '${incidencia.fecha.month.toString().padLeft(2, '0')}/'
+        '${incidencia.fecha.year}';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Detalle de incidencia'),
+        backgroundColor: const Color(0xFF1769AA),
+        foregroundColor: Colors.white,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              incidencia.titulo,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'Categoría: ${incidencia.categoria}',
+              style: const TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Fecha de registro: $fecha',
+              style: const TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 25),
+            const Text(
+              'Descripción',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              incidencia.descripcion,
+              style: const TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 25),
+            const Text(
+              'Estado de la incidencia',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                incidencia.resuelta ? 'Resuelta' : 'Pendiente',
+              ),
+              value: incidencia.resuelta,
+              onChanged: (value) {
+                widget.onCambiarEstado(incidencia, value);
+                setState(() {
+                  incidencia.resuelta = value;
+                });
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
