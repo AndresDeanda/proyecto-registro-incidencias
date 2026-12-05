@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const InciTechApp());
@@ -361,6 +362,23 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
   bool guardando = false;
 
   @override
+  void initState() {
+    super.initState();
+    cargarCategoriaGuardada();
+  }
+
+  Future<void> cargarCategoriaGuardada() async {
+    final prefs = await SharedPreferences.getInstance();
+    final guardada = prefs.getString('ultima_categoria');
+
+    if (guardada != null && mounted) {
+      setState(() {
+        categoria = guardada;
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _tituloController.dispose();
     _descripcionController.dispose();
@@ -479,11 +497,14 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
                   ),
                   DropdownMenuItem(value: 'Otros', child: Text('Otros')),
                 ],
-                onChanged: (value) {
+                onChanged: (value) async {
                   if (value != null) {
                     setState(() {
                       categoria = value;
                     });
+
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setString('ultima_categoria', value);
                   }
                 },
               ),
