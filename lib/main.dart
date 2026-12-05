@@ -626,6 +626,26 @@ class _DetalleScreenState extends State<DetalleScreen> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 500),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: incidencia.resuelta
+                    ? Colors.green.shade100
+                    : Colors.orange.shade100,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                incidencia.resuelta ? 'Resuelta' : 'Pendiente',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: incidencia.resuelta
+                      ? Colors.green.shade800
+                      : Colors.orange.shade800,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(incidencia.resuelta ? 'Resuelta' : 'Pendiente'),
