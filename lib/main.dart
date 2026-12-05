@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
+
 void main() {
   runApp(const InciTechApp());
 }
@@ -360,11 +364,23 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
 
   String categoria = 'Computadoras';
   bool guardando = false;
+  XFile? imagen;
 
   @override
   void initState() {
     super.initState();
     cargarCategoriaGuardada();
+  }
+
+  Future<void> seleccionarImagen() async {
+    final picker = ImagePicker();
+    final seleccionada = await picker.pickImage(source: ImageSource.gallery);
+
+    if (seleccionada != null && mounted) {
+      setState(() {
+        imagen = seleccionada;
+      });
+    }
   }
 
   Future<void> cargarCategoriaGuardada() async {
@@ -508,6 +524,24 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
                   }
                 },
               ),
+              const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: seleccionarImagen,
+                icon: const Icon(Icons.photo_library),
+                label: const Text('Seleccionar imagen de galería'),
+              ),
+              if (imagen != null) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(imagen!.path),
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ],
               const SizedBox(height: 25),
               SizedBox(
                 width: double.infinity,
