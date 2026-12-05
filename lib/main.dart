@@ -2,6 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
 
 void main() {
   runApp(const InciTechApp());
@@ -359,6 +364,35 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
 
   String categoria = 'Computadoras';
   bool guardando = false;
+  XFile? imagen;
+
+  @override
+  void initState() {
+    super.initState();
+    cargarCategoriaGuardada();
+  }
+
+  Future<void> seleccionarImagen() async {
+    final picker = ImagePicker();
+    final seleccionada = await picker.pickImage(source: ImageSource.gallery);
+
+    if (seleccionada != null && mounted) {
+      setState(() {
+        imagen = seleccionada;
+      });
+    }
+  }
+
+  Future<void> cargarCategoriaGuardada() async {
+    final prefs = await SharedPreferences.getInstance();
+    final guardada = prefs.getString('ultima_categoria');
+
+    if (guardada != null && mounted) {
+      setState(() {
+        categoria = guardada;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -479,14 +513,35 @@ class _NuevaIncidenciaScreenState extends State<NuevaIncidenciaScreen> {
                   ),
                   DropdownMenuItem(value: 'Otros', child: Text('Otros')),
                 ],
-                onChanged: (value) {
+                onChanged: (value) async {
                   if (value != null) {
                     setState(() {
                       categoria = value;
                     });
+
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setString('ultima_categoria', value);
                   }
                 },
               ),
+              const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: seleccionarImagen,
+                icon: const Icon(Icons.photo_library),
+                label: const Text('Seleccionar imagen de galería'),
+              ),
+              if (imagen != null) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(imagen!.path),
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ],
               const SizedBox(height: 25),
               SizedBox(
                 width: double.infinity,
@@ -569,6 +624,26 @@ class _DetalleScreenState extends State<DetalleScreen> {
             const Text(
               'Estado de la incidencia',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 500),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: incidencia.resuelta
+                    ? Colors.green.shade100
+                    : Colors.orange.shade100,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                incidencia.resuelta ? 'Resuelta' : 'Pendiente',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: incidencia.resuelta
+                      ? Colors.green.shade800
+                      : Colors.orange.shade800,
+                ),
+              ),
             ),
             const SizedBox(height: 10),
             SwitchListTile(
