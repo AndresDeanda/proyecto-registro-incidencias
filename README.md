@@ -11,6 +11,7 @@ Aplicación móvil para registrar, consultar y dar seguimiento a incidencias tec
 - Se guarda la última categoría seleccionada con `shared_preferences`.
 - Selección de una imagen de la galería con vista previa en el formulario (no se sube al servidor).
 - Animación en la etiqueta de estado de la pantalla de detalle.
+- Dirección del servidor configurable desde la app (botón de ajustes), que también se guarda con `shared_preferences`.
 
 ## Tecnologías
 
@@ -21,7 +22,11 @@ Aplicación móvil para registrar, consultar y dar seguimiento a incidencias tec
 
 ## Estructura del proyecto
 
-- `lib/main.dart`: código de la aplicación Flutter.
+- `lib/main.dart`: punto de entrada y tema de la aplicación.
+- `lib/models/`: modelo `Incidencia`.
+- `lib/services/`: `ApiService`, comunicación con el servidor.
+- `lib/screens/`: pantallas de listado, registro y detalle.
+- `lib/widgets/`: componentes reutilizables (`TarjetaIncidencia`, `EtiquetaEstado`).
 - `backend/server.js`: servidor Express con la API.
 - `backend/schema.sql`: script para crear la tabla de la base de datos.
 - `backend/incidencias.db`: base de datos SQLite (el servidor la crea automáticamente al iniciar).
@@ -42,23 +47,24 @@ node server.js
 
 El servidor queda escuchando en el puerto 3000. Si la base de datos no existe, se crea sola con la tabla `incidencias` (la estructura está en `backend/schema.sql`).
 
+Si el teléfono no logra conectarse, revisa que el Firewall de Windows permita conexiones al puerto 3000.
+
 ## Cómo ejecutar la aplicación
 
-1. Averigua la dirección IPv4 de la computadora donde corre el servidor (por ejemplo con `ipconfig` en Windows).
-2. En `lib/main.dart`, cambia la constante `baseUrl` por esa dirección:
-
-```dart
-const String baseUrl = 'http://TU_IP:3000';
-```
-
-3. Instala las dependencias y ejecuta la app:
+1. Inicia el servidor (sección anterior).
+2. Instala las dependencias y ejecuta la app (o instala el APK en el teléfono):
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-El teléfono (o los teléfonos) y la computadora deben estar conectados a la misma red Wi-Fi. En un emulador de Android la computadora anfitriona se alcanza con `http://10.0.2.2:3000`.
+3. Configura la dirección del servidor desde la app, sin modificar el código: toca el ícono de ajustes (engranaje) de la barra superior, escribe la dirección y presiona **Guardar**.
+
+   - **Teléfono físico:** la IPv4 de la computadora donde corre el servidor (se obtiene con `ipconfig` en Windows), por ejemplo `http://192.168.1.68:3000`. El teléfono y la computadora deben estar en la misma red Wi-Fi.
+   - **Emulador de Android:** `http://10.0.2.2:3000`.
+
+La dirección se conserva al cerrar y abrir la aplicación. Si no se configura ninguna, la app usa `http://192.168.1.68:3000` (definida en `lib/services/api_service.dart`).
 
 ## API REST
 
