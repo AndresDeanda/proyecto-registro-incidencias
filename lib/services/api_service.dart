@@ -4,8 +4,8 @@ import 'package:http/http.dart' as http;
 
 import '../models/incidencia.dart';
 
-// Cambiar esta dirección cuando probemos desde el celular físico.
-const String baseUrl = 'http://192.168.1.68:3000';
+// Dirección del servidor. Se puede cambiar desde la app (botón de ajustes).
+String baseUrl = 'http://192.168.1.68:3000';
 
 // Comunicación con el servidor
 class ApiService {

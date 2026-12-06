@@ -1,8 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/inicio_screen.dart';
+import 'services/api_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Si el usuario ya guardó una dirección del servidor, se usa esa
+  final prefs = await SharedPreferences.getInstance();
+  final guardada = prefs.getString('servidor_url');
+  if (guardada != null) {
+    baseUrl = guardada;
+  }
+
   runApp(const InciTechApp());
 }
 
