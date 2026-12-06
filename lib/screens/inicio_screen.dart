@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/incidencia.dart';
 import '../services/api_service.dart';
@@ -57,6 +58,54 @@ class _InicioScreenState extends State<InicioScreen> {
     });
   }
 
+  Future<void> configurarServidor() async {
+    final controller = TextEditingController(text: baseUrl);
+
+    final nueva = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Dirección del servidor'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(
+            hintText: 'http://192.168.1.68:3000',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+
+    if (nueva == null || nueva.isEmpty) return;
+
+    var url = nueva;
+    if (!url.startsWith('http')) {
+      url = 'http://$url';
+    }
+    if (url.endsWith('/')) {
+      url = url.substring(0, url.length - 1);
+    }
+
+    baseUrl = url;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('servidor_url', url);
+
+    if (!mounted) return;
+
+    cargarIncidencias();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -68,6 +117,11 @@ class _InicioScreenState extends State<InicioScreen> {
         backgroundColor: const Color(0xFF1769AA),
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            onPressed: configurarServidor,
+            icon: const Icon(Icons.settings),
+            tooltip: 'Servidor',
+          ),
           IconButton(
             onPressed: cargarIncidencias,
             icon: const Icon(Icons.refresh),
